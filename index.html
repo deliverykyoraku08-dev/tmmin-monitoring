@@ -407,6 +407,15 @@
         <h3 style="margin-top:0">Isi Database Saat Ini</h3>
         <div id="dbInfo" class="small">Memuat…</div>
       </div>
+
+      <div class="card" style="grid-column:1/-1;border-color:#93c5fd;background:#eff6ff">
+        <h3 style="margin-top:0;color:#1e40af">Migrasi Sekaligus dari Backup Google Sheets (.xlsx)</h3>
+        <p class="small muted">Download Google Sheets lama Anda (<b>File → Download → Microsoft Excel .xlsx</b>), lalu pilih di sini untuk memindahkan semua sheet (<i>Master Part, Data Order, Intacs, No DO, Closing Invoice, Balance File</i>) otomatis ke Firebase.</p>
+        <div class="bar">
+          <input type="file" id="migFile" accept=".xlsx,.xls">
+          <span id="migMsg" class="small" style="font-weight:600;color:#1e40af"></span>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -3474,6 +3483,168 @@ async function boot(){
     showLogin();
   }
 }
+  /* ============ MIGRASI BACKUP GOOGLE SHEETS (.XLSX) ============ */
+$('#migFile').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f || !needXlsx()) return;
+  const msg = $('#migMsg');
+  msg.textContent = 'Membaca semua sheet backup…';
+
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', raw: true });
+    const getSheet = names => {
+      const hit = wb.SheetNames.find(s => names.some(n => s.toLowerCase().trim() === n));
+      return hit ? XLSX.utils.sheet_to_json(wb.Sheets[hit], { header: 1, raw: true, defval: null }) : null;
+    };
+
+    let log = [];
+
+    // 1. Master Part
+    const shMaster = getSheet(['master part', 'master']);
+    if (shMaster && shMaster.length > 1) {
+      const mRows = shMaster.slice(1)
+        .filter(r => r && txt(r[2]))
+        .map(r => [txt(r[0]), txt(r[1]), txt(r[2]), txt(r[3]), txt(r[4])]);
+      if (mRows.length) {
+        msg.textContent = `Migrasi Master Part (${mRows.length} baris)…`;
+        await api('saveMaster', mRows);
+        log.push(`Master: ${mRows.length}`);
+      }
+    }
+
+    // 2. Data Order (format sheet DB lama: 13-14 kolom)
+    const shOrder = getSheet(['data order']);
+    if (shOrder && shOrder.length > 1) {
+      const oRows = shOrder.slice(1)
+        .filter(r => r && txt(r[3]) && num(r[6]) > 0)
+        .map(r => {
+          const row = [
+            txt(r[0]), txt(r[1]), txt(r[2]), txt(r[3]), txt(r[4]),
+            num(r[5]), num(r[6]), num(r[7]), txt(r[8]), txt(r[9]),
+            normDateStr(r[10], true), txt(r[11]), num(r[12])
+          ];
+          row.push(buildOrderUniq(row));
+          return row;
+        })
+        .filter(r => r[10]);
+      if (oRows.length) {
+        msg.textContent = `Migrasi Data Order (${oRows.length} baris)…`;
+        await api('uploadRows', 'ORDER', oRows, 'append');
+        log.push(`Order: ${oRows.length}`);
+      }
+    }
+
+    // 3. Intacs (format sheet DB lama: 12 kolom)
+    const shIntacs = getSheet(['intacs']);
+    if (shIntacs && shIntacs.length > 1) {
+      const iRows = shIntacs.slice(1)
+        .filter(r => r && txt(r[2]) && r[9] != null)
+        .map(r => [
+          txt(r[0]), normDateStr(r[1], false), txt(r[2]), txt(r[3]),
+          txt(r[4]), num(r[5]), num(r[6]), num(r[7]),
+          txt(r[8]), normDateStr(r[9], false), txt(r[10]), txt(r[11])
+        ])
+        .filter(r => r[9]);
+      if (iRows.length) {
+        msg.textContent = `Migrasi Intacs (${iRows.length} baris)…`;
+        await api('uploadRows', 'INTACS', iRows, 'append');
+        log.push(`Intacs: ${iRows.length}`);
+      }
+    }
+
+    // 4. No DO
+    const shDo = getSheet(['no do', 'do']);
+    if (shDo && shDo.length > 1) {
+      let doCnt = 0;
+      for (let i = 1; i < shDo.length; i++) {
+        const r = shDo[i];
+        if (!r || !txt(r[1]) || !txt(r[4])) continue;
+        await api('saveDo', txt(r[0]) || 'DOCK', normDateStr(r[1], false), txt(r[2]), txt(r[3]), txt(r[4]));
+        doCnt++;
+      }
+      if (doCnt) log.push(`No DO: ${doCnt}`);
+    }
+
+    // 5. Closing Invoice / Closing GR
+    const shClose = getSheet(['closing invoice', 'closing gr']);
+    if (shClose && shClose.length > 1) {
+      const byYm = {};
+      shClose.slice(1).forEach(r => {
+        if (!r || !txt(r[0]) || !txt(r[3])) return;
+        const ym = txt(r[0]).slice(0, 7);
+        (byYm[ym] = byYm[ym] || { fileName: txt(r[1]) || 'Migrasi Sheets', rows: [] }).rows.push({
+          invoiceNo: txt(r[2]),
+          manifest: txt(r[3]),
+          grDate: normDateStr(r[4], false),
+          poNumber: txt(r[5]),
+          partNo: txt(r[6]),
+          partName: txt(r[7]),
+          dock: txt(r[8]),
+          qty: num(r[9]),
+          price: num(r[10]),
+          amount: num(r[11])
+        });
+      });
+      for (const ym of Object.keys(byYm)) {
+        msg.textContent = `Migrasi Closing Invoice (${ym})…`;
+        await api('saveClosingInvoice', ym, byYm[ym].fileName, byYm[ym].rows);
+        log.push(`Closing ${ym}: ${byYm[ym].rows.length}`);
+      }
+    }
+
+    // 6. Balance File / Balance Intacs
+    const shBal = getSheet(['balance file', 'balance intacs']);
+    if (shBal && shBal.length > 1) {
+      const byYm = {};
+      shBal.slice(1).forEach(r => {
+        if (!r || !txt(r[0]) || !txt(r[2])) return;
+        const ym = txt(r[0]).slice(0, 7);
+        (byYm[ym] = byYm[ym] || { fileName: txt(r[1]) || 'Migrasi Sheets', rows: [] }).rows.push({
+          dono: txt(r[2]),
+          date: normDateStr(r[3], false),
+          ref: txt(r[4]),
+          id: txt(r[5]),
+          name: txt(r[6]),
+          qty: num(r[7]),
+          price: num(r[8]),
+          arup: num(r[9]),
+          varup: num(r[10]),
+          amount: num(r[11]),
+          arAmount: num(r[12]),
+          arTotal: num(r[13])
+        });
+      });
+      for (const ym of Object.keys(byYm)) {
+        msg.textContent = `Migrasi Balance File (${ym})…`;
+        await api('saveBalanceFile', ym, byYm[ym].fileName, byYm[ym].rows);
+        log.push(`Balance ${ym}: ${byYm[ym].rows.length}`);
+      }
+    }
+
+    clearCache(); invalidateDerived();
+    STATUS = await api('getStatus'); renderDb();
+    $('#status').textContent = `Data Order ${fmt(STATUS.orderRows)} baris · Intacs ${fmt(STATUS.intacsRows)} baris · Master ${fmt(STATUS.masterRows)} part`;
+    const months = Object.keys(Object.assign({}, STATUS.orderMonths, STATUS.intacsMonths)).sort();
+    if (months.length) {
+      $('#rMonth').innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
+      $('#rMonth').value = months[months.length - 1];
+      await loadMonth();
+    }
+
+    msg.textContent = 'Selesai: ' + (log.join(' · ') || 'Tidak ada data baru');
+    showCenterPopup({
+      title: 'Migrasi Berhasil!',
+      sub: 'Seluruh data historis dari Google Sheets berhasil dipindahkan ke Firebase.',
+      tags: log.map(t => ({ text: t, dup: false })),
+      mode: 'success',
+      duration: 4000
+    });
+  } catch (err) {
+    msg.textContent = 'Gagal: ' + err.message;
+    toast('Migrasi gagal: ' + err.message);
+  }
+  e.target.value = '';
+};
 boot();
 </script>
 </body>
