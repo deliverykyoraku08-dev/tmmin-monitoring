@@ -6,17 +6,22 @@ function fixKey_(k) {
   k = String(k || '').trim().replace(/^["']|["']$/g, '');
   k = k.replace(/\\n/g, '\n');
   const m = k.match(/-----BEGIN PRIVATE KEY-----([\s\S]*?)-----END PRIVATE KEY-----/);
-  if (!m) throw new Error('FIREBASE_PRIVATE_KEY tidak lengkap: tidak ada BEGIN/END PRIVATE KEY');
+  if (!m) throw new Error('private key tidak lengkap: tidak ada BEGIN/END PRIVATE KEY');
   const body = m[1].replace(/\s/g, '');
   return '-----BEGIN PRIVATE KEY-----\n' + body.match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----\n';
 }
 
 if (!admin.apps.length) {
+  let sa = null;
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    try { sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT); }
+    catch (e) { throw new Error('FIREBASE_SERVICE_ACCOUNT bukan JSON yang valid (tempel seluruh isi file, dari { sampai })'); }
+  }
   admin.initializeApp({
     credential: admin.credential.cert({
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: fixKey_(process.env.FIREBASE_PRIVATE_KEY)
+      projectId: (sa && sa.project_id) || process.env.FIREBASE_PROJECT_ID,
+      clientEmail: (sa && sa.client_email) || process.env.FIREBASE_CLIENT_EMAIL,
+      privateKey: fixKey_((sa && sa.private_key) || process.env.FIREBASE_PRIVATE_KEY)
     })
   });
 }
