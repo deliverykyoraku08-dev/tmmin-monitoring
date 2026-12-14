@@ -1,501 +1,525 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TMMIN ⇄ INTACS Monitoring</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <style>
   :root{
-    --bg:#f4f6fa;--card:#fff;--ink:#1b2434;--muted:#637083;--line:#e2e7f0;
-    --pri:#1d4ed8;--pri2:#1e40af;--ok:#15803d;--okbg:#dcfce7;
-    --cek:#b91c1c;--cekbg:#fee2e2;--warn:#b45309;--warnbg:#fef3c7;
+    --bg:#f4f6fa; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --brand:#1e3a8a; --brand2:#3b5bdb; --ok:#15803d; --okbg:#dcfce7; --cek:#b91c1c; --cekbg:#fee2e2; --wk:#f3f4f6;
   }
   *{box-sizing:border-box}
-  body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-  header{background:#0f172a;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--brand);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   header h1{margin:0;font-size:17px;font-weight:600}
-  header .sub{color:#94a3b8;font-size:12px}
-  nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-  nav button{background:transparent;border:1px solid #334155;color:#cbd5e1;padding:7px 13px;border-radius:7px;cursor:pointer;font-size:13px}
-  nav button:hover{background:#1e293b}
-  nav button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
-  main{width:100%;max-width:none;margin:14px 0;padding:0 16px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
-  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
-  label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
-  select,input[type=date],input[type=text],input[type=file]{padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
-  .btn{background:var(--pri);color:#fff;border:0;padding:8px 14px;border-radius:7px;cursor:pointer;font:inherit;font-weight:500}
-  .btn:hover{background:var(--pri2)}
-  .btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
-  .btn.alt:hover{background:#f1f5f9}
-  .btn.danger{background:#dc2626}.btn.danger:hover{background:#b91c1c}
-  .btn:disabled{opacity:.5;cursor:not-allowed}
-  .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-  .seg button{border:0;background:#fff;padding:7px 11px;cursor:pointer;font-size:12px;color:var(--muted)}
-  .seg button.on{background:var(--pri);color:#fff;font-weight:600}
+  header .sub{opacity:.75;font-size:12px}
+  nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  nav button{background:transparent;border:0;color:#cbd5ff;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:14px}
+  nav button.on{background:#fff;color:var(--brand);font-weight:600}
+  main{padding:16px 20px;max-width:1800px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+  select,input[type=date],input[type=text],input[type=file]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+  button.btn{background:var(--brand2);color:#fff;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;font-weight:500;transition:background .15s}
+  button.btn:hover{background:#2f4bc7}
+  button.btn.alt{background:#fff;color:var(--brand2);border:1px solid var(--brand2)}
+  button.btn.alt:hover{background:#eef4ff}
+  button.btn.danger{background:var(--cek);color:#fff}
+  button.btn.danger:hover{background:#991b1b}
+  button.btn.excel{background:#15803d;color:#fff}
+  button.btn.excel:hover{background:#166534}
+  button.btn:disabled{opacity:.5;cursor:default}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .seg button{border:0;background:#fff;padding:7px 12px;cursor:pointer;font:inherit;color:var(--muted)}
+  .seg button.on{background:var(--brand2);color:#fff}
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:14px}
-  .kpi{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
-  .kpi .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
-  .kpi .v{font-size:20px;font-weight:700;margin-top:2px}
-  .kpi.bad .v{color:var(--cek)} .kpi.good .v{color:var(--ok)}
-  .kpi.warn .v{color:var(--warn)}
-  .kpi.click{cursor:pointer;transition:transform .08s,box-shadow .12s,border-color .12s}
-  .kpi.click:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(15,23,42,.08);border-color:#94a3b8}
-  .kpi .hint{font-size:11px;color:var(--muted);margin-top:2px}
-  tr.go{cursor:pointer}
-  tr.go:hover td{background:#fef2f2 !important}
-  .scroll{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}
-  table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
-  th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:6px 8px;white-space:nowrap;text-align:right;background:#fff}
-  th{background:#f1f5f9;font-weight:600;position:sticky;top:0;z-index:2;text-align:center}
-  td.t,th.t{text-align:left} td.c,th.c{text-align:center}
-  tr:hover td{background:#f8fafc}
-  tr.tot td{background:#eef2ff;font-weight:700;position:sticky;bottom:34px;z-index:2;border-top:2px solid #93c5fd}
-  #rTable th.frz,#rTable td.frz{position:sticky;z-index:3}
-  #rTable thead th.frz{z-index:5;background:#f1f5f9}
-  #rTable tbody td.frz{background:#fff}
-  #rTable tbody tr:hover td.frz{background:#f8fafc}
-  #rTable tbody tr.tot td.frz{z-index:4;background:#eef2ff}
-  #rTable tbody tr.doRow td.frz{z-index:4;background:#eff6ff}
-  #rTable .frz-edge{border-right:2px solid #cbd5e1 !important}
-  .sticky1{position:sticky;left:0;z-index:3}
-  .sticky2{position:sticky;left:38px;z-index:3}
-  .sticky3{position:sticky;left:90px;z-index:3}
-  .sticky4{position:sticky;left:156px;z-index:3}
-  th.sticky1,th.sticky2,th.sticky3,th.sticky4{z-index:4}
-  td.ok{background:var(--okbg)!important;color:var(--ok);font-weight:700;text-align:center}
-  td.cek{background:var(--cekbg)!important;color:var(--cek);font-weight:700;text-align:center}
-  td.unbilled{background:var(--warnbg)!important;color:var(--warn);font-weight:700;text-align:center}
-  td.extrainv{background:#e0e7ff!important;color:#3730a3;font-weight:700;text-align:center}
-  td.dash{color:#94a3b8;text-align:center}
-  td.zero{color:#94a3b8}
-  .wk{background:#fff7ed!important}
-  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
-  .pill.ok{background:var(--okbg);color:var(--ok)} .pill.cek{background:var(--cekbg);color:var(--cek)}
-  .pill.dash{background:#e2e8f0;color:#475569}
-  .warn{background:var(--warnbg);border:1px solid #fcd34d;color:var(--warn);padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:12.5px}
-  .info-banner{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .dock-h{display:flex;align-items:center;gap:10px;margin:0 0 8px}
-  .dock-h h3{margin:0;font-size:15px}
-  .dos{font-size:12px;color:var(--muted);margin-top:6px}
-  .dos span{background:#f1f5f9;border:1px solid var(--line);border-radius:5px;padding:2px 7px;margin-right:6px;display:inline-block;margin-bottom:4px;color:var(--ink)}
-  .hide{display:none!important}
-  .prog{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:8px}
-  .prog div{height:100%;background:var(--pri);width:0;transition:width .2s}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
-  input.cell{width:100%;border:1px solid transparent;padding:4px 6px;border-radius:5px;font:inherit;background:transparent}
-  input.cell:focus{border-color:var(--pri);background:#fff;outline:none}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .kpi .l{font-size:12px;color:var(--muted)} .kpi .v{font-size:20px;font-weight:650}
+  .kpi.bad .v{color:var(--cek)} .kpi.good .v{color:var(--ok)} .kpi.warn .v{color:#c2410c}
+  .kpi.click{cursor:pointer;transition:box-shadow .15s,transform .15s}
+  .kpi.click:hover{box-shadow:0 4px 12px rgba(0,0,0,.1);transform:translateY(-1px)}
+  .kpi.click .hint{font-size:11px;color:var(--muted);margin-top:2px}
+  #rDiff tr.go{cursor:pointer}
+  #rDiff tr.go:hover td{background:#eef4ff}
+  #bDiff tr.go{cursor:pointer}
+  #bDiff tr.go:hover td{background:#eef4ff}
+  .scroll{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px;background:#fff}
+  table{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%}
+  th,td{padding:5px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;text-align:right}
+  th{background:#eef1f8;position:sticky;top:0;z-index:2;text-align:center;font-weight:600}
+  td.t,th.t{text-align:left}
+  td.c{text-align:center}
+  .sticky1{position:sticky;left:0;background:#fff;z-index:1}
+  th.sticky1{z-index:3;background:#eef1f8}
+  #rTable .frz{position:sticky;background:#fff;z-index:2}
+  #rTable thead th.frz{z-index:4;background:#eef1f8}
+  #rTable tr.tot td.frz{z-index:4;background:#f8fafc}
+  #rTable tr.doRow.m td.frz{z-index:4;background:#fffbeb}
+  #rTable .frz-edge{box-shadow:3px 0 6px -2px rgba(15,23,42,.12)}
+  tr.dupRow td{background:var(--cekbg) !important;color:#7f1d1d}
+  tr.dupRow td.sticky1{background:#fecaca !important;color:var(--cek);font-weight:700}
+  .wk{background:var(--wk)} th.wk{background:#e2e6f0}
+  .zero{color:#c4c9d4}
+  .ok{background:var(--okbg);color:var(--ok);font-weight:600;text-align:center}
+  .cek{background:var(--cekbg);color:var(--cek);font-weight:600;text-align:center}
+  .unbilled{background:#fef3c7;color:#b45309;font-weight:600;text-align:center}
+  .extrainv{background:#e0e7ff;color:#3730a3;font-weight:600;text-align:center}
+  .dash{color:#c4c9d4;text-align:center}
+  tr.tot td{font-weight:700;background:#f8fafc;position:sticky;bottom:38px;z-index:1}
+  tr.tot td.sticky1{z-index:3}
+  tr.tot.rekapTot td{bottom:0}
+  tr.doRow td{background:#fffbeb}
+  tr.doRow.m td{position:sticky;bottom:0;z-index:1;height:38px}
+  tr.doRow.m td.sticky1{z-index:3}
+  input.doin{width:74px;padding:3px 5px;border:1px solid #d6dbe8;border-radius:5px;font:inherit;font-size:12px;text-align:center;background:#fff}
+  input.doin:focus{border-color:var(--brand2);outline:0}
+  input.doin.saving{border-color:#f59e0b}
+  input.doin.saved{border-color:var(--ok);background:#f0fdf4}
+  input.doin.err{border-color:var(--cek);background:var(--cekbg)}
+  .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-weight:600;font-size:12px}
+  .pill.ok{background:var(--okbg);color:var(--ok)} .pill.cek{background:var(--cekbg);color:var(--cek)} .pill.dash{background:#f3f4f6;color:#9ca3af}
+  .warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:10px 14px;border-radius:8px;margin-top:12px;margin-bottom:4px;font-size:12.5px;max-height:150px;overflow-y:auto;line-height:1.5}
   .muted{color:var(--muted)} .small{font-size:12px}
-  .acts{display:inline-flex;gap:4px;align-items:center;justify-content:center}
-  .ib{background:transparent;border:1px solid transparent;padding:4px 6px;border-radius:6px;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;line-height:1}
-  .ib:hover{background:#f1f5f9;color:var(--ink)}
-  .ib.edit:hover{color:var(--pri)}
-  .ib.del:hover{color:var(--cek);background:#fef2f2}
-  .ib.ok{color:var(--ok)}.ib.ok:hover{background:var(--okbg)}
-  tr.doRow td{background:#eff6ff!important;border-top:2px solid #93c5fd}
-  tr.doRow.m td{position:sticky;bottom:0;z-index:2}
-  input.doin{width:100%;min-width:105px;padding:3px 6px;border:1px solid #bfdbfe;border-radius:5px;font:inherit;font-size:12px;background:#fff;text-align:center}
-  input.doin:focus{border-color:var(--pri);outline:none;box-shadow:0 0 0 2px rgba(29,78,216,.15)}
-  input.doin.saving{background:#fef9c3;border-color:#facc15}
-  input.doin.saved{border-color:#22c55e}
-  input.doin.err{border-color:#ef4444;background:#fee2e2}
-  td.doCell{padding:4px 5px}
-  input.arupin{width:95px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:5px;font:inherit;font-size:12px;background:#fff;text-align:right;font-weight:600}
-  input.arupin:focus{border-color:var(--pri);outline:none;box-shadow:0 0 0 2px rgba(29,78,216,.15)}
-  input.arupin.edited{background:#fef3c7;border-color:#f59e0b;color:#92400e}
-  input.arupin.saving{background:#fef9c3;border-color:#facc15}
-  input.arupin.saved{border-color:#22c55e}
-  input.arupin.err{border-color:#ef4444;background:#fee2e2}
-  .balDo{cursor:pointer}
-  .balDo:hover td{background:#f1f5f9!important}
-  .balDo.open td{background:#eff6ff!important;font-weight:600}
-  .balSub td.nest{padding:10px 12px 12px;background:#f8fafc!important;border-bottom:2px solid #cbd5e1}
-  .plus{width:24px;height:24px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:var(--ink);font-weight:700;cursor:pointer;line-height:1}
-  .plus:hover{background:var(--pri);color:#fff;border-color:var(--pri)}
-  table.sub{border:1px solid #cbd5e1;border-radius:6px;overflow:hidden}
-  table.sub th{position:static;background:#e2e8f0;font-size:11.5px;padding:5px 7px}
-  table.sub td{font-size:12px;padding:5px 7px}
-  .arup{background:#fef3c7!important;color:#92400e;font-weight:700}
-  .rekapTot td{position:static!important}
-  tr.dupRow td{background:#fee2e2!important;color:#991b1b}
-  tr.dupRow:hover td{background:#fecaca!important}
-  tr.moreRow td{background:#f8fafc!important;text-align:center;padding:10px}
-  .toast{
-    position:fixed;right:20px;bottom:20px;background:#0f172a;color:#fff;
-    padding:12px 16px;border-radius:12px;font-size:13px;font-weight:500;
-    opacity:0;transform:translateY(12px) scale(.97);pointer-events:none;
-    transition:opacity .25s cubic-bezier(.16,1,.3,1),transform .25s cubic-bezier(.16,1,.3,1);
-    z-index:50;max-width:440px;box-shadow:0 12px 28px rgba(15,23,42,.24);
-    border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:10px;
-  }
-  .toast.show{opacity:1;transform:translateY(0) scale(1)}
-  .center-pop-backdrop{
-    position:fixed;inset:0;background:rgba(15,23,42,.42);backdrop-filter:blur(4px);
-    display:flex;align-items:center;justify-content:center;padding:16px;
-    z-index:110;opacity:0;pointer-events:none;
-    transition:opacity .28s cubic-bezier(.16,1,.3,1);
-  }
-  .center-pop-backdrop.show{opacity:1;pointer-events:auto}
-  .center-pop-card{
-    background:#fff;border-radius:20px;padding:28px 32px;max-width:420px;width:100%;
-    text-align:center;border:1px solid #e2e8f0;
-    box-shadow:0 24px 60px rgba(15,23,42,.28),0 0 0 1px rgba(255,255,255,.6) inset;
-    transform:scale(.82) translateY(16px);
-    transition:transform .38s cubic-bezier(.22,1.25,.36,1);
-  }
-  .center-pop-backdrop.show .center-pop-card{transform:scale(1) translateY(0)}
-  .center-pop-badge{
-    width:68px;height:68px;border-radius:50%;margin:0 auto 16px;
-    display:flex;align-items:center;justify-content:center;
-    background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;
-    box-shadow:0 10px 24px rgba(22,163,74,.32);
-    animation:popBounce .55s cubic-bezier(.22,1.35,.36,1);
-  }
-  .center-pop-badge.warn{
-    background:linear-gradient(135deg,#f59e0b,#d97706);
-    box-shadow:0 10px 24px rgba(217,119,6,.32);
-  }
-  .center-pop-card.dup-only{
-    background:linear-gradient(180deg,#fef2f2 0%,#ffffff 38%);
-    border:1.5px solid #fca5a5;
-    box-shadow:0 24px 60px rgba(185,28,28,.22),0 0 0 4px rgba(254,226,226,.7);
-  }
-  .center-pop-card.dup-only .center-pop-badge.warn{
-    background:linear-gradient(135deg,#ef4444,#b91c1c);
-    box-shadow:0 10px 24px rgba(220,38,38,.36);
-  }
-  .center-pop-card.dup-only .center-pop-title{color:#991b1b}
-  .center-pop-card.dup-only .center-pop-sub{color:#7f1d1d}
-  @keyframes popBounce{
-    0%{transform:scale(.4) rotate(-12deg)}
-    60%{transform:scale(1.12) rotate(3deg)}
-    100%{transform:scale(1) rotate(0)}
-  }
-  .center-pop-title{margin:0 0 6px;font-size:19px;font-weight:700;color:#0f172a;letter-spacing:-.2px}
-  .center-pop-sub{margin:0 0 14px;font-size:13.5px;color:#475569;line-height:1.5}
-  .center-pop-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-  .center-pop-tag{
-    background:#f1f5f9;border:1px solid #e2e8f0;color:#1e293b;
-    padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;
-  }
-  .center-pop-tag.dup{background:#fef3c7;border-color:#fde68a;color:#92400e}
+  .dock-h{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+  .dock-h h3{margin:0;font-size:15px}
+  .dos{margin-top:8px;font-size:12.5px;color:var(--muted)}
+  .dos span{display:inline-block;background:#eef1f8;border-radius:5px;padding:2px 8px;margin:2px 4px 2px 0;color:var(--ink)}
+  .doTag{display:inline-block;background:#eef1f8;border-radius:5px;padding:2px 7px;margin:1px 4px 1px 0;color:var(--ink);font-size:12px}
+  td.note{white-space:normal;min-width:300px;max-width:420px;font-size:12px;line-height:1.4;color:#7f1d1d}
+  td.cek small,td.cek .small{font-weight:500}
+  tr.doRow td.doCell{background:#fde047}
+  tr.doRow td.ok{background:#16a34a;color:#fff}
+  tr.doRow td.cek{background:#dc2626;color:#fff}
+  tr.doRow td.unbilled{background:#fef3c7;color:#b45309}
+  .doCell input.doin{width:132px}
+  .drop{border:2px dashed #b6c0e0;border-radius:10px;padding:22px;text-align:center;color:var(--muted)}
+  .prog{height:8px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:8px}
+  .prog>div{height:100%;background:var(--brand2);width:0;transition:width .2s}
+  .hide{display:none !important}
+  .ib{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--muted)}
+  .ib:hover{background:#f3f4f6}
+  .ib svg{pointer-events:none}
+  .ib.edit{color:var(--brand2)} .ib.edit:hover{border-color:var(--brand2);background:#eef4ff}
+  .ib.del{color:var(--cek)} .ib.del:hover{border-color:var(--cek);background:var(--cekbg)}
+  .ib.ok{color:#fff;background:var(--ok);border-color:var(--ok)} .ib.ok:hover{background:#166534}
+  .acts{display:inline-flex;gap:6px;justify-content:center}
+  input.cell{width:100%;border:1px solid transparent;background:transparent;padding:4px 6px;font:inherit}
+  input.cell:focus{border-color:var(--brand2);background:#fff;outline:0}
+  tr.moreRow td{text-align:center;padding:10px;background:#f8fafc}
+
   .modal-backdrop{
-    position:fixed;inset:0;background:rgba(15,23,42,.52);backdrop-filter:blur(3px);
-    display:flex;align-items:center;justify-content:center;padding:16px;
-    z-index:100;opacity:0;pointer-events:none;transition:opacity .22s ease;
+    position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;z-index:1000;
+    opacity:0;visibility:hidden;transition:opacity .2s ease, visibility .2s ease;padding:16px;
   }
-  .modal-backdrop.show{opacity:1;pointer-events:auto}
+  .modal-backdrop.show{opacity:1;visibility:visible}
   .modal-box{
-    background:#fff;border-radius:14px;padding:22px 24px;max-width:420px;width:100%;
-    box-shadow:0 20px 50px rgba(15,23,42,.28);border:1px solid var(--line);
-    transform:scale(.94) translateY(8px);
-    transition:transform .24s cubic-bezier(.16,1,.3,1);
+    background:#fff;border-radius:14px;width:100%;max-width:410px;padding:22px;
+    box-shadow:0 20px 25px -5px rgba(0,0,0,.15), 0 8px 10px -6px rgba(0,0,0,.1);
+    transform:scale(.94) translateY(8px);transition:transform .2s cubic-bezier(.16,1,.3,1);
+    border:1px solid var(--line);
   }
   .modal-backdrop.show .modal-box{transform:scale(1) translateY(0)}
-  .modal-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+  .modal-head{display:flex;align-items:flex-start;gap:14px}
   .modal-icon{
-    width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;
-    flex-shrink:0;font-size:20px;font-weight:700;
+    width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
   }
   .modal-icon.warn{background:#fef3c7;color:#d97706}
-  .modal-icon.danger{background:#fee2e2;color:#dc2626}
-  .modal-title{margin:0 0 4px;font-size:16px;font-weight:700;color:var(--ink)}
-  .modal-msg{margin:0;font-size:13.5px;color:#475569;line-height:1.5}
-  .modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-  body:not(.authed) header,body:not(.authed) main{display:none!important}
-  .login-wrap{position:fixed;inset:0;background:linear-gradient(135deg,#0f172a 0%,#1e293b 60%,#1d4ed8 140%);
-    display:flex;align-items:center;justify-content:center;padding:16px;z-index:90}
-  .login-box{background:#fff;border-radius:16px;padding:28px 30px;max-width:390px;width:100%;
-    box-shadow:0 25px 60px rgba(0,0,0,.35);border:1px solid var(--line)}
-  .login-box h2{margin:0 0 4px;font-size:19px}
-  .login-box .sub{color:var(--muted);font-size:12.5px;margin-bottom:18px}
-  .login-box label{margin-bottom:12px;font-size:12.5px;font-weight:500;color:var(--ink)}
-  .login-box input[type=text],.login-box input[type=password]{padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit}
-  .login-box .err{color:var(--cek);font-size:12.5px;min-height:18px;margin-bottom:8px}
-  .ubox{display:flex;align-items:center;gap:8px;margin-left:8px;padding-left:12px;border-left:1px solid #334155}
-  .rolebadge{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:#1d4ed8;color:#fff;text-transform:uppercase}
-  .rolebadge.user{background:#475569}
-  header .ibtn{background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:5px 10px;border-radius:7px;cursor:pointer;font-size:12px}
-  header .ibtn:hover{background:#334155}
-  header .ibtn.out:hover{background:#991b1b;border-color:#dc2626;color:#fff}
+  .modal-icon.danger{background:var(--cekbg);color:var(--cek)}
+  .modal-title{margin:0 0 4px;font-size:16px;font-weight:650;color:var(--ink)}
+  .modal-msg{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+  .modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+  .modal-foot button{padding:8px 16px;border-radius:8px;font-weight:550;font-size:13.5px}
+
+  .center-pop{
+    position:fixed;inset:0;background:rgba(15,23,42,.38);backdrop-filter:blur(2px);
+    display:flex;align-items:center;justify-content:center;z-index:1200;
+    opacity:0;visibility:hidden;transition:opacity .25s ease, visibility .25s ease;
+    pointer-events:none;padding:20px;
+  }
+  .center-pop.show{opacity:1;visibility:visible}
+  .center-pop-card{
+    background:#fff;border:1px solid #bbf7d0;border-radius:20px;
+    padding:32px 38px;max-width:480px;width:100%;text-align:center;
+    box-shadow:0 25px 50px -12px rgba(15,23,42,.28);
+    transform:scale(.88) translateY(14px);
+    transition:transform .3s cubic-bezier(.16,1,.3,1);
+  }
+  .center-pop.show .center-pop-card{transform:scale(1) translateY(0)}
+  .center-pop-card.dup-only{border-color:#fed7aa}
+  .center-pop-badge{
+    width:72px;height:72px;margin:0 auto 16px;border-radius:999px;
+    background:var(--okbg);color:var(--ok);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 8px rgba(21,128,61,.08);
+  }
+  .center-pop-badge.warn{
+    background:#ffedd5;color:#c2410c;
+    box-shadow:0 0 0 8px rgba(194,65,12,.08);
+  }
+  .center-pop-title{margin:0 0 8px;font-size:22px;font-weight:750;color:var(--ink)}
+  .center-pop-sub{margin:0 0 14px;font-size:14.5px;color:var(--muted);line-height:1.5}
+  .center-pop-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+  .center-pop-tag{
+    background:#f0fdf4;border:1px solid #86efac;color:#166534;
+    padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+  }
+  .center-pop-tag.dup{
+    background:#fff7ed;border-color:#fdba74;color:#9a3412;
+  }
+
+  #toast{
+    position:fixed;bottom:22px;right:22px;background:#1e293b;color:#fff;
+    padding:12px 16px;border-radius:10px;display:flex;align-items:center;gap:10px;
+    box-shadow:0 10px 15px -3px rgba(0,0,0,.2);z-index:1100;font-size:13.5px;font-weight:500;
+    transform:translateY(120%);opacity:0;transition:transform .28s cubic-bezier(.16,1,.3,1), opacity .28s ease;
+    pointer-events:none;max-width:380px;
+  }
+  #toast.show{transform:translateY(0);opacity:1}
+  #toast svg{flex-shrink:0}
+  button.plus{width:24px;height:24px;border:1px solid var(--brand2);background:#fff;color:var(--brand2);border-radius:6px;cursor:pointer;font-weight:700;line-height:1;padding:0;font-size:15px}
+  button.plus:hover{background:#eef4ff}
+  tr.balDo.open td{background:#f8faff}
+  td.nest{background:#f8fafc;padding:8px 10px 12px 26px;text-align:left;white-space:normal}
+  table.sub{font-size:12px;width:100%;background:#fff}
+  table.sub th{position:static}
+  td.arup{background:#fef3c7;color:#92400e;font-weight:700}
+  input.arupin{width:96px;padding:3px 6px;border:1px solid #d6dbe8;border-radius:5px;font:inherit;font-size:12px;text-align:right;background:#fff}
+  input.arupin.edited{background:#fef3c7;border-color:#f59e0b;color:#92400e;font-weight:700}
+  input.arupin:focus{border-color:var(--brand2);outline:0}
+  input.arupin.saving{border-color:#f59e0b;opacity:.7}
+  input.arupin.saved{border-color:var(--ok);background:#f0fdf4}
+  input.arupin.err{border-color:var(--cek);background:var(--cekbg)}
+
+  /* ===== login & user ===== */
+  body:not(.authed) header, body:not(.authed) main{display:none}
+  #login{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden;
+    background:#1e3a8a}
+  #loginBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0}
+  #login::before{content:"";position:absolute;inset:0;background:rgba(15,23,42,.38);z-index:1;pointer-events:none}
+  #login.hide{display:none !important}
+  .login-card{position:relative;z-index:2;background:rgba(255,255,255,.97);backdrop-filter:blur(6px);border-radius:16px;padding:28px 30px 24px;width:100%;max-width:390px;box-shadow:0 25px 50px -12px rgba(15,23,42,.5);border:1px solid rgba(255,255,255,.6)}
+  .login-logo{display:flex;justify-content:center;align-items:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .login-logo img,.login-logo svg{max-width:210px;height:auto;display:block}
+  .login-card h2{margin:0 0 2px;font-size:19px;color:var(--brand);text-align:center}
+  .login-card .sub{color:var(--muted);font-size:12.5px;margin-bottom:18px;text-align:center}
+  .login-card label{margin-bottom:12px;font-size:12.5px}
+  .login-card input{width:100%;padding:9px 10px;font-size:14px}
+  .login-card button.btn{width:100%;padding:10px;margin-top:4px;font-weight:600}
+  #loginMsg{color:var(--cek);font-size:12.5px;min-height:18px;margin-top:10px;text-align:center}
+  input[type=password]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+  .uchip{display:flex;align-items:center;gap:8px;margin-left:8px;color:#e0e7ff;font-size:12.5px}
+  .uchip b{color:#fff}
+  .rolebadge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e}
+  .rolebadge.user{background:#dbeafe;color:#1e40af}
+  .uchip button{background:rgba(255,255,255,.12);border:0;color:#fff;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+  .uchip button:hover{background:rgba(255,255,255,.25)}
+  #uTable select{padding:4px 6px;border:1px solid #d6dbe8;border-radius:5px;font:inherit;font-size:12px}
+  #uTable input.cell{border-color:#d6dbe8;background:#fff}
 </style>
 </head>
 <body>
-
-<div id="login" class="login-wrap hide">
-  <div class="login-box">
-    <h2>TMMIN ⇄ INTACS Monitoring</h2>
+<div id="login">
+  <!-- Background foto gedung PT K.B.I. dari Google Drive -->
+  <img id="loginBg"
+       src="https://lh3.googleusercontent.com/d/1ryg9y8Ikk2Sl45mm3JyT_6nP02TM5NIN"
+       alt="PT Kyoraku Blowmolding Indonesia"
+       onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=1ryg9y8Ikk2Sl45mm3JyT_6nP02TM5NIN&sz=w1920';">
+  <div class="login-card">
+    <div class="login-logo">
+      <img src="https://lh3.googleusercontent.com/d/1LKXaIDvA-Jr0gxaqgDMi6uhE23CkDvGC"
+           alt="KYORAKU"
+           onerror="if(!this.dataset.t){this.dataset.t=1;this.src='https://drive.google.com/thumbnail?id=1LKXaIDvA-Jr0gxaqgDMi6uhE23CkDvGC&sz=w600';}else{this.style.display='none';this.nextElementSibling.style.display='block';}">
+      <svg style="display:none" viewBox="0 0 430 68" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="KYORAKU">
+        <g fill="#E60012">
+          <polygon points="8,18 22,13 22,55 8,50 13,34"/>
+          <polygon points="24,12 37,7 37,61 24,56"/>
+          <polygon points="40,7 53,12 53,56 40,61"/>
+          <polygon points="55,13 69,18 64,34 69,50 55,55"/>
+          <text x="84" y="51" font-family="Arial Black, Impact, 'Segoe UI', sans-serif" font-weight="900" font-style="italic" font-size="45" letter-spacing="1.5">KYORAKU</text>
+        </g>
+      </svg>
+    </div>
+    <h2>Sales &amp; Delivery TMMIN</h2>
     <div class="sub">Silakan login untuk melanjutkan</div>
-    <label>Username / Email
-      <input type="text" id="lUser" autocomplete="username" placeholder="deliverykyoraku08@gmail.com">
-    </label>
-    <label>Password
-      <input type="password" id="lPass" autocomplete="current-password" placeholder="Masukkan password">
-    </label>
-    <div id="loginMsg" class="err"></div>
-    <button class="btn" id="lGo" style="width:100%;padding:10px">Masuk</button>
-    <div class="small muted" style="margin-top:12px">Lupa password atau belum punya akun? Hubungi Administrator.</div>
+    <label>Username <input type="text" id="lUser" autocomplete="username" placeholder="deliverykyoraku08@gmail.com" autofocus></label>
+    <label>Password <input type="password" id="lPass" autocomplete="current-password"></label>
+    <button class="btn" id="lGo">Masuk</button>
+    <div id="loginMsg"></div>
+  </div>
+</div>
+
+<div id="pwModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h4 class="modal-title">Ganti Password</h4>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+      <label>Password lama <input type="password" id="pwOld" autocomplete="current-password"></label>
+      <label>Password baru (min. 6 karakter) <input type="password" id="pwNew" autocomplete="new-password"></label>
+      <label>Ulangi password baru <input type="password" id="pwNew2" autocomplete="new-password"></label>
+    </div>
+    <p id="pwMsg" class="small" style="color:var(--cek);min-height:16px;margin:8px 0 0"></p>
+    <div class="modal-foot">
+      <button type="button" class="btn alt" id="pwCancel" style="border-color:var(--line);color:var(--ink)">Batal</button>
+      <button type="button" class="btn" id="pwSave">Simpan</button>
+    </div>
   </div>
 </div>
 
 <header>
   <div>
-    <h1>TMMIN ⇄ INTACS Monitoring</h1>
-    <div class="sub" id="status">Memuat status database…</div>
+    <h1>TMMIN ⇄ INTACS — Monitoring Order Delivery</h1>
+    <div class="sub" id="status">Memuat…</div>
   </div>
   <nav>
-    <button class="on" data-tab="resume">Resume Bulanan</button>
-    <button data-tab="daily">Harian (Per Cycle)</button>
+    <button data-tab="resume" class="on">Resume Bulanan</button>
+    <button data-tab="daily">Harian per Dock</button>
     <button data-tab="rekap">Rekapan</button>
     <button data-tab="closing">Closing Akunting</button>
     <button data-tab="balance">Balance Amount</button>
     <button data-tab="upload">Upload Data</button>
     <button data-tab="master">Master Part</button>
-    <button data-tab="settings">Pengaturan User</button>
+    <button data-tab="settings" id="navSettings">Pengaturan</button>
   </nav>
-  <div class="ubox">
-    <span class="small" id="uName" style="color:#e2e8f0;font-weight:500"></span>
-    <span class="rolebadge" id="uRole"></span>
-    <button class="ibtn" id="btnPw" title="Ganti password akun Anda">Ganti Password</button>
-    <button class="ibtn out" id="btnLogout">Keluar</button>
-  </div>
+  <div class="uchip"><span><b id="uName">-</b> <span class="rolebadge" id="uRole">-</span></span><button id="btnPw">Ganti Password</button><button id="btnLogout">Keluar</button></div>
 </header>
 
 <main>
-  <!-- RESUME BULANAN -->
+  <!-- ============ RESUME BULANAN ============ -->
   <section id="tab-resume">
     <div class="card">
       <div class="bar">
-        <label>Bulan<select id="rMonth"></select></label>
-        <label>Dock<select id="rDock"><option value="">Semua</option></select></label>
-        <label>Cari Part / Uniq<input type="text" id="rSearch" placeholder="Part no, uniq, nama…"></label>
+        <label>Bulan <select id="rMonth"></select></label>
         <label>Tampilan
-          <div class="seg" id="rMode">
-            <button class="on" data-m="compare">OK / CEK</button>
-            <button data-m="order">Qty Order</button>
-            <button data-m="intacs">Qty Intacs</button>
-          </div>
+          <span class="seg" id="rMode">
+            <button data-m="compare" class="on">Order vs Intacs</button>
+            <button data-m="order">Order (TMMIN)</button>
+            <button data-m="intacs">Intacs (DO)</button>
+          </span>
         </label>
-        <button class="btn alt" id="rCsv" style="margin-left:auto">Download CSV</button>
+        <label>Dock <select id="rDock"><option value="">Semua</option></select></label>
+        <label>Cari part <input type="text" id="rSearch" placeholder="part / uniq / nama"></label>
+        <button class="btn alt" id="rCsv" style="margin-left:auto;align-self:flex-end">Export CSV</button>
       </div>
       <div class="kpis" id="rKpi"></div>
       <div id="rDiff"></div>
-      <div id="rWarn"></div>
       <div class="scroll"><table id="rTable"></table></div>
+      <p class="small muted" style="margin-bottom:4px">Mode "Order vs Intacs": sel hijau = Order sama dengan Intacs, merah = CEK (arahkan kursor untuk melihat angka). Strip (–) = tidak ada order maupun DO.<br>Baris kuning paling bawah = input <b>No DO</b> per tanggal. Isi lalu tekan Enter / klik di luar kotak, otomatis tersimpan dan masuk ke menu Rekapan.</p>
+      <div id="rWarn"></div>
     </div>
   </section>
 
-  <!-- HARIAN -->
+  <!-- ============ HARIAN ============ -->
   <section id="tab-daily" class="hide">
     <div class="card">
       <div class="bar">
-        <button class="btn alt" id="dPrev">◀</button>
-        <label>Tanggal<input type="date" id="dDate"></label>
-        <button class="btn alt" id="dNext">▶</button>
-        <label style="flex-direction:row;align-items:center;gap:6px;margin-left:8px;cursor:pointer">
-          <input type="checkbox" id="dOnlyActive" checked> Hanya dock yang ada order / Intacs hari ini
-        </label>
-        <label style="flex-direction:row;align-items:center;gap:6px;cursor:pointer">
-          <input type="checkbox" id="dOnlyCek"> Hanya yang CEK
-        </label>
+        <label>Tanggal <input type="date" id="dDate"></label>
+        <button class="btn alt" id="dPrev" style="align-self:flex-end">◀</button>
+        <button class="btn alt" id="dNext" style="align-self:flex-end">▶</button>
+        <label class="small" style="flex-direction:row;align-items:center;gap:6px;align-self:flex-end"><input type="checkbox" id="dOnlyActive" checked> sembunyikan dock tanpa order/DO</label>
+        <label class="small" style="flex-direction:row;align-items:center;gap:6px;align-self:flex-end"><input type="checkbox" id="dOnlyCek"> hanya tampilkan part yang CEK</label>
       </div>
-      <div id="dWarn"></div>
       <div id="dBody"></div>
+      <div id="dWarn"></div>
     </div>
   </section>
 
-  <!-- REKAPAN -->
+  <!-- ============ REKAPAN ============ -->
   <section id="tab-rekap" class="hide">
     <div class="card">
       <div class="bar">
-        <label>Bulan<select id="kMonth"></select></label>
-        <label>Tanggal<select id="kDate"><option value="">Semua Tanggal</option></select></label>
-        <label>Dock<select id="kDock"><option value="">Semua</option></select></label>
-        <label>Cycle<select id="kCycle"><option value="">Semua</option></select></label>
-        <label>DO Intacs<select id="kDo"><option value="">Semua</option></select></label>
-        <label>UNIQ<select id="kDup"><option value="">Semua</option><option value="DUP">Hanya UNIQ Double (Merah)</option></select></label>
-        <label>Cari<input type="text" id="kSearch" placeholder="Manifest, Part No, Order No, UNIQ…"></label>
-        <button class="btn" id="kExcel" style="margin-left:auto">Export Excel (.xlsx)</button>
+        <label>Bulan <select id="kMonth"></select></label>
+        <label>Tanggal (DD) <select id="kDate"><option value="">Semua Tanggal</option></select></label>
+        <label>Dock <select id="kDock"><option value="">Semua</option></select></label>
+        <label>Cycle <select id="kCycle"><option value="">Semua</option></select></label>
+        <label>DO Intacs <select id="kDo"><option value="">Semua</option></select></label>
+        <label>Status UNIQ
+          <select id="kDup">
+            <option value="">Semua Data</option>
+            <option value="DUP">Hanya UNIQ Double (Merah)</option>
+          </select>
+        </label>
+        <label>Cari <input type="text" id="kSearch" placeholder="Manifest / Part / Uniq / Order No..." style="min-width:220px"></label>
+        <button class="btn excel" id="kExcel" style="margin-left:auto;align-self:flex-end">Export Excel (.xlsx)</button>
       </div>
       <div class="kpis" id="kKpi"></div>
-      <div class="scroll"><table id="kTable"></table></div>
+      <div class="scroll" style="max-height:68vh">
+        <table id="kTable"></table>
+      </div>
+      <p class="small muted" style="margin-top:8px">Menampilkan rincian transaksi per Manifest &amp; Part lengkap dengan kolom Uniq (<code>Dock+P-Lane+Cycle+Manifest+Uniq</code>) dan DO Intacs. Baris dengan <b>blok warna merah</b> menandakan UNIQ double pada Data Order. Klik <b>Export Excel (.xlsx)</b> untuk mengunduh hasil filter.</p>
     </div>
   </section>
 
-  <!-- CLOSING AKUNTING -->
+  <!-- ============ CLOSING AKUNTING ============ -->
   <section id="tab-closing" class="hide">
     <div class="card">
+      <h3 style="margin-top:0">Rekonsiliasi Closing Akunting (Invoice TMMIN ⇄ Rekapan &amp; Intacs)</h3>
+      <p class="muted small" style="margin-top:-6px">Upload file detail invoice dari TMMIN (contoh: <b>Detail TMMIN INVA-26110057.xlsx</b>). Sistem otomatis menyimpan ke database, mencocokkan berdasarkan <b>Manifest (GR/SA Number) + Part No (Material + Color Suffix)</b>, menarik <b>No DO Intacs</b>, dan menghitung selisih Qty maupun Rupiah untuk kebutuhan closing tim akunting.</p>
       <div class="bar">
-        <label>Bulan Rekapan<select id="cMonth"></select></label>
-        <label>Upload File Invoice TMMIN (.xlsx)
-          <input type="file" id="cFile" accept=".xlsx,.xls">
+        <label>Bulan Rekapan <select id="cMonth"></select></label>
+        <label>File Detail Invoice TMMIN (.xlsx / .xls)
+          <input type="file" id="cFile" accept=".xlsx,.xlsm,.xls">
         </label>
         <label>Status Closing
           <select id="cStatus">
             <option value="">Semua Status</option>
-            <option value="DIFF">Perlu Dicek (Selisih / Blm Tagih / Extra)</option>
-            <option value="BALANCE">BALANCE (Cocok 100%)</option>
+            <option value="DIFF">Hanya yang Selisih / Belum Balance</option>
+            <option value="BALANCE">BALANCE (OK)</option>
             <option value="SELISIH QTY">SELISIH QTY</option>
-            <option value="BELUM DITAGIH">BELUM DITAGIH (Ada di Rekapan, Blm di Invoice)</option>
-            <option value="EXTRA INVOICE">EXTRA INVOICE (Ada di Invoice, Tdk di Rekapan)</option>
+            <option value="BELUM DITAGIH">BELUM DITAGIH (Ada di Rekapan, Kosong di Invoice)</option>
+            <option value="EXTRA INVOICE">EXTRA INVOICE (Ada di Invoice, Kosong di Rekapan)</option>
           </select>
         </label>
-        <label>Dock<select id="cDock"><option value="">Semua</option></select></label>
-        <label>Cari<input type="text" id="cSearch" placeholder="No Invoice, Manifest, Part No, No DO…"></label>
-        <button class="btn" id="cExcel" style="margin-left:auto" disabled>Export Closing (.xlsx)</button>
+        <label>Dock <select id="cDock"><option value="">Semua</option></select></label>
+        <label>Cari <input type="text" id="cSearch" placeholder="Invoice / Manifest / Part / No DO..." style="min-width:210px"></label>
+        <button class="btn excel" id="cExcel" style="margin-left:auto;align-self:flex-end" disabled>Export Laporan Closing (.xlsx)</button>
       </div>
       <div id="cFileBadge" class="small muted" style="margin-bottom:10px"></div>
       <div class="kpis" id="cKpi"></div>
-      <div class="scroll"><table id="cTable"></table></div>
+      <div class="scroll" style="max-height:66vh">
+        <table id="cTable">
+          <tr><td class="t">Pilih bulan dan upload file <b>Detail TMMIN INVA-*.xlsx</b> untuk mulai rekonsiliasi closing akunting.</td></tr>
+        </table>
+      </div>
     </div>
   </section>
 
-  <!-- BALANCE AMOUNT ACCOUNTING -->
+  <!-- ============ BALANCE AMOUNT ACCOUNTING ============ -->
   <section id="tab-balance" class="hide">
     <div class="card">
-      <div class="bar">
-        <label>Bulan Database<select id="bMonth"></select></label>
-        <label>Upload File Intacs (.xlsx)
-          <input type="file" id="bFile" accept=".xlsx,.xls">
-        </label>
+      <h3 style="margin-top:0">Balance Amount Accounting</h3>
+      <p class="muted small" style="margin-top:-6px">Daftar <b>DO Intacs</b> beserta <b>Manifest &amp; Qty</b>. Upload file Intacs (contoh: <b>Detail TMMIN INVA-26110057_Intac.xlsx</b>) untuk menyandingkan <b>Amount</b> dan menyimpannya ke database. Klik tombol <b>+</b> pada baris DO untuk melihat item, lalu <b>+</b> pada item untuk melihat daftar Manifest.</p>
+      <div class="warn" style="max-height:none;margin-top:0">
+        <b>Catatan Akunting:</b> kolom <b>ARUp</b> adalah harga yang dikoreksi dan <b>bisa diubah langsung di tabel detail item</b>. Jika <b>ARUp = 0</b>, harga mengikuti harga Intacs (Amount AR = Amount Intacs). Jika <b>ARUp diisi</b>, Amount AR otomatis dihitung dari Qty × ARUp dan tersimpan ke database.
+      </div>
+      <div class="bar" style="margin-top:12px">
+        <label>Bulan <select id="bMonth"></select></label>
+        <label>File Intacs (.xlsx / .xls) <input type="file" id="bFile" accept=".xlsx,.xlsm,.xls"></label>
         <label>Status
           <select id="bStatus">
-            <option value="">Semua DO</option>
-            <option value="CEK">Perlu Dicek (Selisih / Koreksi / Hilang)</option>
+            <option value="">Semua</option>
+            <option value="CEK">Perlu dicek (selain OK)</option>
             <option value="OK">OK</option>
-            <option value="KOREKSI HARGA">KOREKSI HARGA (ARUp ≠ 0)</option>
             <option value="SELISIH QTY">SELISIH QTY</option>
+            <option value="KOREKSI HARGA">KOREKSI HARGA (ARUp terisi)</option>
             <option value="DO TIDAK ADA DI FILE">DO TIDAK ADA DI FILE</option>
             <option value="DO TIDAK ADA DI DB">DO TIDAK ADA DI DB</option>
           </select>
         </label>
-        <label>Cari<input type="text" id="bSearch" placeholder="No DO, Manifest, Order Ref, ID Inv, Part…"></label>
-        <div style="margin-left:auto;display:flex;gap:8px;align-items:flex-end">
-          <button class="btn alt" id="bOpenAll">+ Buka semua</button>
-          <button class="btn alt" id="bCloseAll">− Tutup semua</button>
-          <button class="btn" id="bExcel" disabled>Export Balance (.xlsx)</button>
-        </div>
+        <label>Cari <input type="text" id="bSearch" placeholder="No DO / Manifest / Part / ID Inv..." style="min-width:220px"></label>
+        <button class="btn alt" id="bOpenAll" style="align-self:flex-end">Buka semua +</button>
+        <button class="btn alt" id="bCloseAll" style="align-self:flex-end">Tutup semua −</button>
+        <button class="btn excel" id="bExcel" style="margin-left:auto;align-self:flex-end" disabled>Export Excel (.xlsx)</button>
       </div>
       <div id="bFileBadge" class="small muted" style="margin-bottom:10px"></div>
       <div class="kpis" id="bKpi"></div>
       <div id="bDiff"></div>
-      <div class="scroll"><table id="bTable"></table></div>
+      <div class="scroll" style="max-height:66vh"><table id="bTable"></table></div>
     </div>
   </section>
 
-  <!-- UPLOAD -->
+  <!-- ============ UPLOAD ============ -->
   <section id="tab-upload" class="hide">
-    <div class="grid2">
-      <div class="card">
-        <h3 style="margin-top:0">Upload Excel / TXT Harian</h3>
-        <p class="small muted">Bisa upload file <b>.xlsx</b> (berisi sheet <i>Data Order</i>, <i>Intacs</i>, dan/atau <i>Resume Delivery</i>) atau pilih sekaligus file <b>.txt / .tsv</b> export langsung dari TMMIN &amp; Intacs. Baris duplikat otomatis dilewati.</p>
-        <div class="bar">
-          <input type="file" id="file" accept=".xlsx,.xls,.txt,.tsv,.csv" multiple>
-        </div>
-        <div id="upInfo" class="hide">
-          <table id="upTable" style="margin-bottom:12px"></table>
-          <div class="bar">
-            <button class="btn" id="upGo">Upload ke Database</button>
-          </div>
-          <div class="prog"><div id="upProg"></div></div>
-          <p class="small muted" id="upMsg"></p>
-        </div>
+    <div class="card">
+      <h3 style="margin-top:0">Upload file Excel</h3>
+      <p class="muted">Pilih file Excel yang sama dengan format sebelumnya. Sheet yang dikenali: <b>Data Order</b>, <b>Intacs</b>, dan (opsional) <b>Resume Delivery</b> untuk membaca daftar Master Part. File dibaca di browser (otomatis melewati order dengan <b>Qty = 0</b> serta memfilter khusus customer <b>TOYOTA / TMMIN</b> untuk Intacs), lalu hanya kolom yang diperlukan yang dikirim ke Firebase.</p>
+      <div class="drop">
+        <input type="file" id="file" multiple accept=".xlsx,.xlsm,.xls,.txt,.tsv,.csv">
+        <div class="small" style="margin-top:8px">Bisa juga memilih <b>satu atau beberapa file .txt / .csv</b> hasil export order/intacs (format sama dengan sheet Data Order / Intacs).<br>Data yang sudah ada &amp; order <b>Qty = 0</b> otomatis ditolak/diabaikan. Duplikat Data Order diseleksi berdasarkan <b>UNIQ (Dock+P-Lane+Cycle+Manifest+Uniq)</b>.</div>
       </div>
-      <div class="card">
-        <h3 style="margin-top:0">Isi Database Saat Ini</h3>
-        <div id="dbInfo" class="small">Memuat…</div>
-      </div>
-
-      <div class="card" style="grid-column:1/-1;border-color:#93c5fd;background:#eff6ff">
-        <h3 style="margin-top:0;color:#1e40af">Migrasi Sekaligus dari Backup Google Sheets (.xlsx)</h3>
-        <p class="small muted">Download Google Sheets lama Anda (<b>File → Download → Microsoft Excel .xlsx</b>), lalu pilih di sini untuk memindahkan semua sheet (<i>Master Part, Data Order, Intacs, No DO, Closing Invoice, Balance File</i>) otomatis ke Firebase.</p>
-        <div class="bar">
-          <input type="file" id="migFile" accept=".xlsx,.xls">
-          <span id="migMsg" class="small" style="font-weight:600;color:#1e40af"></span>
+      <div id="upInfo" class="hide" style="margin-top:14px">
+        <table style="width:auto" id="upTable"></table>
+        <div class="bar" style="margin-top:12px">
+          <button class="btn" id="upGo">Upload Data</button>
         </div>
+        <div class="prog"><div id="upProg"></div></div>
+        <div class="small muted" id="upMsg" style="margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Isi database saat ini</h3>
+      <div id="dbInfo" class="muted">–</div>
+    </div>
+    <div class="card" style="border-color:#93c5fd;background:#eff6ff">
+      <h3 style="margin-top:0;color:#1e3a8a">Migrasi Sekaligus dari Backup Google Sheets (.xlsx)</h3>
+      <p class="small muted">Download Google Sheets lama Anda (<b>File → Download → Microsoft Excel .xlsx</b>), lalu pilih di sini untuk memindahkan semua sheet (<i>Master Part, Data Order, Intacs, No DO, Closing Invoice, Balance File</i>) otomatis ke Firebase.</p>
+      <div class="bar" style="margin-bottom:0">
+        <input type="file" id="migFile" accept=".xlsx,.xls">
+        <span id="migMsg" class="small" style="font-weight:600;color:#1e3a8a"></span>
       </div>
     </div>
   </section>
 
-  <!-- MASTER PART -->
+  <!-- ============ MASTER ============ -->
   <section id="tab-master" class="hide">
     <div class="card">
       <div class="bar">
-        <label>Cari<input type="text" id="mSearch" placeholder="Dock, ID Inv., Part No, Nama, Uniq…"></label>
-        <button class="btn alt" id="mAdd">+ Tambah Part</button>
-        <button class="btn alt" id="mCand">Tambah dari Data Order</button>
-        <button class="btn" id="mSaveAll" style="margin-left:auto" disabled>Simpan Semua</button>
+        <label>Cari <input type="text" id="mSearch" placeholder="dock / ID / part / nama / uniq"></label>
+        <button class="btn alt" id="mAdd" style="align-self:flex-end">+ Tambah baris</button>
+        <button class="btn alt" id="mCand" style="align-self:flex-end">Tambah dari Data Order</button>
+        <button class="btn" id="mSaveAll" style="align-self:flex-end;margin-left:auto" disabled>Simpan semua yang diedit</button>
       </div>
-      <p class="small muted"><span id="mState" style="color:var(--warn);font-weight:600"></span><b>ID Inv.</b> wajib sama dengan kolom <i>ItemNo</i> pada Intacs agar qty diterima dapat dicocokkan dengan qty order.</p>
+      <div class="small muted" style="margin-bottom:8px"><span id="mState"></span>
+        Klik ikon pensil untuk mengubah baris, lalu ikon ceklis (simpan, langsung ke database) atau silang (batal). Ikon tempat sampah menghapus part dari master.
+        Baris oranye = ID Inv. kosong, merah = Part No dobel.</div>
       <div class="scroll"><table id="mTable"></table></div>
     </div>
   </section>
 
-  <!-- PENGATURAN USER (ADMIN) -->
+  <!-- ============ PENGATURAN (ADMIN) ============ -->
   <section id="tab-settings" class="hide">
     <div class="card">
-      <h3 style="margin-top:0">Manajemen User &amp; Hak Akses</h3>
-      <p class="small muted"><b>Admin</b> memiliki akses ke semua menu termasuk <b>Closing Akunting</b>, <b>Balance Amount</b>, dan <b>Pengaturan User</b>. <b>User</b> hanya melihat menu monitoring &amp; upload.</p>
-      <div class="bar" style="background:#f8fafc;padding:12px;border-radius:8px;border:1px solid var(--line)">
-        <label>Username baru<input type="text" id="nuUser" placeholder="mis. operator1"></label>
-        <label>Nama lengkap<input type="text" id="nuName" placeholder="mis. Budi Santoso"></label>
-        <label>Role<select id="nuRole"><option value="user">User</option><option value="admin">Admin</option></select></label>
-        <label>Password awal<input type="password" id="nuPass" autocomplete="new-password" placeholder="min. 6 karakter"></label>
+      <h3 style="margin-top:0">Pengaturan — Manajemen User</h3>
+      <p class="muted small" style="margin-top:-6px">
+        <span class="rolebadge">ADMIN</span> semua menu + Pengaturan.
+        &nbsp;<span class="rolebadge user">USER</span> hanya Resume Bulanan, Harian per Dock, Rekapan, Upload Data, dan Master Part.
+        Perubahan role / status aktif berlaku langsung pada request berikutnya.
+      </p>
+      <div class="bar">
+        <label>Username <input type="text" id="nuUser" autocomplete="off" placeholder="mis. budi"></label>
+        <label>Nama <input type="text" id="nuName" autocomplete="off" placeholder="Nama lengkap"></label>
+        <label>Role <select id="nuRole"><option value="user">User</option><option value="admin">Admin</option></select></label>
+        <label>Password (min. 6) <input type="password" id="nuPass" autocomplete="new-password"></label>
         <button class="btn" id="nuAdd" style="align-self:flex-end">+ Tambah User</button>
       </div>
-      <div class="scroll" style="max-height:55vh"><table id="uTable"></table></div>
+      <div class="scroll"><table id="uTable"></table></div>
     </div>
   </section>
 </main>
-<div class="toast" id="toast"></div>
 
-<div id="centerPop" class="center-pop-backdrop">
+<!-- ============ POP-UP BESAR DI TENGAH ============ -->
+<div id="centerPop" class="center-pop" aria-live="polite">
   <div id="centerPopCard" class="center-pop-card">
     <div id="centerPopBadge" class="center-pop-badge"></div>
-    <h3 id="centerPopTitle" class="center-pop-title"></h3>
-    <p id="centerPopSub" class="center-pop-sub"></p>
+    <h3 id="centerPopTitle" class="center-pop-title">Upload Berhasil!</h3>
+    <p id="centerPopSub" class="center-pop-sub">Data telah tersimpan ke Firebase.</p>
     <div id="centerPopTags" class="center-pop-tags"></div>
   </div>
 </div>
 
-<div id="cModal" class="modal-backdrop">
+<!-- ============ CUSTOM CONFIRM MODAL ============ -->
+<div id="cModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cTitle">
   <div class="modal-box">
     <div class="modal-head">
-      <div id="cIcon" class="modal-icon warn">!</div>
+      <div id="cIcon" class="modal-icon warn"></div>
       <div>
         <h4 id="cTitle" class="modal-title">Konfirmasi</h4>
         <p id="cMsg" class="modal-msg"></p>
       </div>
     </div>
     <div class="modal-foot">
-      <button id="cCancel" class="btn alt">Batal</button>
-      <button id="cOk" class="btn">Ya, Lanjutkan</button>
+      <button type="button" class="btn alt" id="cCancel" style="border-color:var(--line);color:var(--ink)">Batal</button>
+      <button type="button" class="btn" id="cOk">Ya, Lanjutkan</button>
     </div>
   </div>
 </div>
 
-<div id="pwModal" class="modal-backdrop">
-  <div class="modal-box">
-    <div class="modal-head">
-      <div class="modal-icon warn">🔑</div>
-      <div style="width:100%">
-        <h4 class="modal-title">Ganti Password</h4>
-        <p class="modal-msg" style="margin-bottom:10px">Masukkan password lama dan password baru Anda (minimal 6 karakter).</p>
-        <label style="margin-bottom:8px">Password lama<input type="password" id="pwOld" autocomplete="current-password" style="padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit"></label>
-        <label style="margin-bottom:8px">Password baru<input type="password" id="pwNew" autocomplete="new-password" style="padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit"></label>
-        <label>Ulangi password baru<input type="password" id="pwNew2" autocomplete="new-password" style="padding:7px 10px;border:1px solid var(--line);border-radius:7px;font:inherit"></label>
-        <div id="pwMsg" class="small" style="color:var(--cek);margin-top:6px;min-height:16px"></div>
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button id="pwCancel" class="btn alt">Batal</button>
-      <button id="pwSave" class="btn">Simpan Password</button>
-    </div>
-  </div>
-</div>
+<!-- ============ MODERN TOAST ============ -->
+<div id="toast"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -522,7 +546,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* =========================================================================
-   1. GANTI KONFIGURASI INI DENGAN MILIK PROJECT FIREBASE ANDA
+1. KONFIGURASI FIREBASE
    ========================================================================= */
 const firebaseConfig = {
   apiKey: "AIzaSyBw2dC03_ro9lynrsv0gIUAmlf9lChl0CU",
@@ -579,7 +603,7 @@ const ADMIN_ONLY_FN = new Set([
 ]);
 
 const nowStr = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
-const zeros = (n) => Array(n).fill(0);
+const zeros = n => Array(n).fill(0);
 const nonZero = (o) => {
   const r = {};
   Object.keys(o).forEach(k => { if (o[k]) r[k] = o[k]; });
@@ -1282,7 +1306,7 @@ const FB_HANDLERS = {
 };
 
 /* =========================================================================
-   FRONTEND UI LOGIC
+   FRONTEND UI LOGIC (PERSIS VERSI GAS)
    ========================================================================= */
 const $ = s => document.querySelector(s);
 let TOKEN = null, ME = null;
@@ -1676,6 +1700,8 @@ $('#dNext').onclick = () => shiftDay(1);
 
 function pill(s){ return `<span class="pill ${s==='OK'?'ok':s==='CEK'?'cek':'dash'}">${s}</span>`; }
 
+/* Intacs tidak menyimpan info cycle. Jadi kita cari kombinasi cycle yang total qty-nya
+   sama dengan total Intacs; cycle sisanya = kemungkinan belum ada DO. */
 function cekAnalysis(r, g){
   const cyc = g.cycles.map(c => ({ c: c.c, q: r.cyc[c.c] || 0 })).filter(x => x.q > 0);
   const out = { missing: new Set(), ambiguous: false, parts: cyc };
@@ -1691,6 +1717,22 @@ function cekAnalysis(r, g){
   return out;
 }
 
+function cekNote(r, a){
+  if (r.status !== 'CEK') return '';
+  const brk = a.parts.map(x => `C${x.c}: ${fmt(x.q)}`).join(' + ');
+  if (!r.order) return `Ada DO Intacs ${fmt(r.intacs)} pcs, tetapi tidak ada order pada tanggal ini.`;
+  if (!r.intacs) return `Belum ada DO Intacs. Order ${fmt(r.order)} pcs (${brk}).`;
+  if (r.diff < 0){
+    let t = `Order ${fmt(r.order)} (${brk}), Intacs ${fmt(r.intacs)} → kurang ${fmt(-r.diff)} pcs.`;
+    if (a.missing.size) t += ` Kemungkinan Cycle ${[...a.missing].join(', ')} belum masuk.`;
+    else if (a.ambiguous) t += ' Qty Intacs cocok dengan lebih dari satu kombinasi cycle, cek manual.';
+    else t += ' Qty Intacs tidak sama dengan kombinasi cycle mana pun (kemungkinan kiriman sebagian).';
+    return t;
+  }
+  return `Order ${fmt(r.order)} (${brk}), Intacs ${fmt(r.intacs)} → lebih ${fmt(r.diff)} pcs dari order.`;
+}
+
+/* ---- Intacs per cycle: dihitung dari No DO yang diinput pada cycle tersebut ---- */
 function splitDo(s){ return String(s || '').split(/[,;\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean); }
 
 function cycleView(r, g){
@@ -1715,6 +1757,25 @@ function cycleStatuses(g){
     if (!hasDo) return order ? 'ISI DO' : '-';
     return bad ? 'CEK' : 'OK';
   });
+}
+
+function noteFor(r, g, a){
+  const cv = r._cv || [];
+  if (!cv.some(v => v.hasDo)) return cekNote(r, a);
+  const notes = [], noDo = [];
+  cv.forEach(v => {
+    if (!v.hasDo){ if (v.order) noDo.push(v.c); return; }
+    if (v.order !== v.intacs){
+      const d = v.intacs - v.order;
+      notes.push(`Cycle ${v.c} (${v.no}): order ${fmt(v.order)}, Intacs ${fmt(v.intacs)} → ${d < 0 ? 'kurang' : 'lebih'} ${fmt(Math.abs(d))} pcs`);
+    }
+  });
+  if (noDo.length) notes.push(`Cycle ${noDo.join(', ')} belum diisi No DO`);
+  const used = new Set(); cv.forEach(v => v.dos.forEach(d => used.add(d)));
+  const loose = (r.dos || []).filter(d => !used.has(String(d.no).toUpperCase()));
+  const looseQty = loose.reduce((s, d) => s + d.qty, 0);
+  if (looseQty) notes.push(`Intacs ${fmt(looseQty)} pcs dari DO yang belum dipetakan ke cycle (${loose.map(d => d.no).join(', ')})`);
+  return notes.length ? notes.join('. ') + '.' : (r.status === 'CEK' ? cekNote(r, a) : '');
 }
 
 function renderDaily(){
@@ -1816,7 +1877,7 @@ document.addEventListener('change', async e => {
   }
 });
 
-/* ============ REKAPAN ============ */
+/* ============ REKAPAN (17 KOLOM PERSIS EXCEL) ============ */
 let REKAP_ROWS = [];
 let REKAP_FILTERED = [];
 let REKAP_SRC = null;
@@ -2837,7 +2898,7 @@ $('#bExcel').onclick = () => {
     });
   });
   const wb = XLSX.utils.book_new();
-  [['Balance per DO', s1], ['Detail Item', s2], ['Detail Manifest', s3]].forEach(([n, a]) => XLSX.utils.aoa_to_sheet(a) && XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a), n));
+  [['Balance per DO', s1], ['Detail Item', s2], ['Detail Manifest', s3]].forEach(([n, a]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a), n));
   XLSX.writeFile(wb, `Balance_Amount_${ym}.xlsx`);
 };
 
@@ -3191,7 +3252,7 @@ $('#upGo').onclick = async () => {
       title: totalDupSkipped > 0 ? 'Upload Selesai (Sebagian Ditolak)' : 'Upload Berhasil!',
       sub: totalDupSkipped > 0
         ? `${fmt(totalInserted)} baris baru masuk, ${fmt(totalDupSkipped)} baris duplikat ditolak.`
-        : `${fmt(totalInserted)} baris data berhasil disimpan ke Firebase Firestore.`,
+        : `${fmt(totalInserted)} baris data berhasil disimpan ke Firebase.`,
       tags, mode: 'success', duration: totalDupSkipped > 0 ? 3500 : 2600
     });
   } catch(e){
@@ -3475,15 +3536,7 @@ $('#nuAdd').onclick = async () => {
   } catch(err){ toast('Gagal menambah user: ' + errMsg(err)); }
 };
 
-async function boot(){
-  try {
-    ME = await api('whoami');
-    enterApp();
-  } catch(e){
-    showLogin();
-  }
-}
-  /* ============ MIGRASI BACKUP GOOGLE SHEETS (.XLSX) ============ */
+/* ============ MIGRASI BACKUP GOOGLE SHEETS (.XLSX) ============ */
 $('#migFile').onchange = async e => {
   const f = e.target.files[0];
   if (!f || !needXlsx()) return;
@@ -3645,6 +3698,15 @@ $('#migFile').onchange = async e => {
   }
   e.target.value = '';
 };
+
+async function boot(){
+  try {
+    ME = await api('whoami');
+    enterApp();
+  } catch(e){
+    showLogin();
+  }
+}
 boot();
 </script>
 </body>
