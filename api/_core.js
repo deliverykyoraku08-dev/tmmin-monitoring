@@ -138,11 +138,13 @@ async function writeAll_(key, rows) {
 async function appendRows_(key, rows) {
   if (!rows.length) return;
   const col = colRef(key);
-  const last = await col.orderBy(admin.firestore.FieldPath.documentId(), 'desc').limit(1).get();
+  const refs = await col.listDocuments();
   let startIdx = 0, base = [];
-  if (!last.empty) {
-    startIdx = Number(last.docs[0].id.slice(1));
-    base = JSON.parse(last.docs[0].data().json);
+  if (refs.length) {
+    refs.sort((a, b) => (a.id < b.id ? -1 : 1));
+    const lastRef = refs[refs.length - 1];
+    startIdx = Number(lastRef.id.slice(1));
+    base = JSON.parse((await lastRef.get()).data().json);
   }
   const chunks = splitChunks_(base.concat(rows));
   await commitDocs_(chunks.map((c, i) => [col.doc(cid(startIdx + i)), { json: JSON.stringify(c), n: c.length }]), []);
