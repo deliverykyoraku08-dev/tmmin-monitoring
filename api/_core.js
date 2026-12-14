@@ -19,8 +19,8 @@ if (!admin.apps.length) {
   }
   admin.initializeApp({
     credential: admin.credential.cert({
-      projectId: (sa && sa.project_id) || process.env.FIREBASE_PROJECT_ID,
-      clientEmail: (sa && sa.client_email) || process.env.FIREBASE_CLIENT_EMAIL,
+      projectId: String((sa && sa.project_id) || process.env.FIREBASE_PROJECT_ID || '').trim(),
+      clientEmail: String((sa && sa.client_email) || process.env.FIREBASE_CLIENT_EMAIL || '').trim(),
       privateKey: fixKey_((sa && sa.private_key) || process.env.FIREBASE_PRIVATE_KEY)
     })
   });
