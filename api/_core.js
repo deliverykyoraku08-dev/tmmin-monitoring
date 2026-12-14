@@ -2,12 +2,21 @@
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 
+function fixKey_(k) {
+  k = String(k || '').trim().replace(/^["']|["']$/g, '');
+  k = k.replace(/\\n/g, '\n');
+  const m = k.match(/-----BEGIN PRIVATE KEY-----([\s\S]*?)-----END PRIVATE KEY-----/);
+  if (!m) throw new Error('FIREBASE_PRIVATE_KEY tidak lengkap: tidak ada BEGIN/END PRIVATE KEY');
+  const body = m[1].replace(/\s/g, '');
+  return '-----BEGIN PRIVATE KEY-----\n' + body.match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----\n';
+}
+
 if (!admin.apps.length) {
   admin.initializeApp({
     credential: admin.credential.cert({
       projectId: process.env.FIREBASE_PROJECT_ID,
       clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n')
+      privateKey: fixKey_(process.env.FIREBASE_PRIVATE_KEY)
     })
   });
 }
