@@ -578,12 +578,15 @@ const nonZero = (o) => {
 };
 
 /* ---------- helper penyimpanan chunk Firestore ---------- */
+const packRows = (rows) => (rows || []).map(r => Array.isArray(r) ? { v: r } : r);
+const unpackRows = (rows) => (rows || []).map(r => (r && Array.isArray(r.v)) ? r.v : r);
+
 async function readMonthlyRows(colName, ym) {
   const q = query(collection(db, colName), where("ym", "==", ym));
   const snap = await getDocs(q);
   const all = [];
   snap.forEach(d => {
-    const rows = d.data().rows || [];
+    const rows = unpackRows(d.data().rows);
     for (let i = 0; i < rows.length; i++) all.push(rows[i]);
   });
   return all;
@@ -593,7 +596,7 @@ async function readAllRows(colName) {
   const snap = await getDocs(collection(db, colName));
   const all = [];
   snap.forEach(d => {
-    const rows = d.data().rows || [];
+    const rows = unpackRows(d.data().rows);
     for (let i = 0; i < rows.length; i++) all.push(rows[i]);
   });
   return all;
@@ -616,7 +619,7 @@ async function writeMonthlyChunked(colName, ym, rows) {
     await setDoc(doc(db, colName, docId), {
       ym,
       part: idx,
-      rows: slice,
+      rows: packRows(slice),
       updatedAt: nowStr()
     });
   }
@@ -803,10 +806,10 @@ async function fbDeleteUser(me, username) {
 async function fbLoadMaster() {
   const snap = await getDoc(doc(db, "master_parts", "all"));
   if (!snap.exists()) {
-    await setDoc(doc(db, "master_parts", "all"), { rows: SEED_MASTER, updatedAt: nowStr() });
+    await setDoc(doc(db, "master_parts", "all"), { rows: packRows(SEED_MASTER), updatedAt: nowStr() });
     return SEED_MASTER.map(r => ({ dock: r[0], id: r[1], part: r[2], name: r[3], uniq: r[4] }));
   }
-  return (snap.data().rows || [])
+  return unpackRows(snap.data().rows)
     .filter(r => String(r[2] || "").trim() !== "")
     .map(r => ({
       dock: String(r[0] || "").trim(),
@@ -1202,7 +1205,7 @@ async function fbGetUnmappedParts() {
 }
 
 async function fbSaveMaster(rows) {
-  await setDoc(doc(db, "master_parts", "all"), { rows, updatedAt: nowStr() });
+  await setDoc(doc(db, "master_parts", "all"), { rows: packRows(rows), updatedAt: nowStr() });
   await updateMetadataSummary();
   return { ok: true, written: rows.length };
 }
