@@ -1,5 +1,4 @@
 const zlib = require('zlib');
-const core = require('./_core');
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -28,6 +27,7 @@ function send(req, res, obj) {
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end('Method not allowed');
   try {
+    const core = require('./_core');
     const body = JSON.parse(await readBody(req));
     const a = Array.isArray(body.args) ? body.args : [];
     await core.syncVer_();
