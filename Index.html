@@ -2366,15 +2366,51 @@ $('#file').onchange = async e => {
 function parseTxtOrder(text, seen){
   const out = [];
   text.split(/\r?\n/).forEach(line => {
-    if (!line.trim() || line.indexOf('\t') < 0) return;
-    const c = line.split('\t');
-    if (c.length < 31 || !txt(c[10]) || !txt(c[24]) || num(c[16]) <= 0) return;
-    const r = [txt(c[0]), txt(c[6]), txt(c[7]), txt(c[10]), txt(c[14]), num(c[15]), num(c[16]), num(c[17]),
-               txt(c[21]), txt(c[22]), serialToStr(c[24], true), txt(c[27]), num(c[30])];
-    const u = buildOrderUniq(r);
-    r.push(u);
-    const k = u || (r[0] + '|' + r[3] + '|' + r[10]);
-    if (seen.has(k)) return; seen.add(k); out.push(r);
+    if (!line.trim()) return;
+
+    // 1. Format export lama (dipisahkan TAB)
+    if (line.indexOf('\t') >= 0){
+      const c = line.split('\t');
+      if (c.length < 31 || !txt(c[10]) || !txt(c[24]) || num(c[16]) <= 0) return;
+      const r = [txt(c[0]), txt(c[6]), txt(c[7]), txt(c[10]), txt(c[14]), num(c[15]), num(c[16]), num(c[17]),
+                 txt(c[21]), txt(c[22]), serialToStr(c[24], true), txt(c[27]), num(c[30])];
+      const u = buildOrderUniq(r);
+      r.push(u);
+      const k = u || (r[0] + '|' + r[3] + '|' + r[10]);
+      if (seen.has(k)) return; seen.add(k); out.push(r);
+      return;
+    }
+
+    // 2. Format FLAT-FILE / FIXED-WIDTH asli TMMIN (seperti DES ORDER.txt)
+    if (line.length >= 215 && line.includes('KYORAKU')){
+      const dock     = line.slice(34, 36).trim();
+      const orderNo  = line.slice(36, 48).trim();
+      const manifest = line.slice(48, 58).trim();
+      const partNo   = line.slice(68, 80).trim();
+      const partName = line.slice(88, 128).trim();
+      const uniqPart = line.slice(128, 134).trim();
+      const snp      = num(line.slice(134, 139));
+      const kbn      = num(line.slice(139, 144));
+      const qty      = num(line.slice(144, 151));
+      const dtRaw    = line.slice(168, 180).trim();
+      const plane    = line.slice(188, 192).trim();
+      const cycle    = num(line.slice(213, 216));
+
+      if (!partNo || !dtRaw || qty <= 0) return;
+
+      const dlvStr = dtRaw.length >= 12
+        ? `${dtRaw.slice(0,4)}-${dtRaw.slice(4,6)}-${dtRaw.slice(6,8)} ${dtRaw.slice(8,10)}:${dtRaw.slice(10,12)}:00`
+        : normDateStr(dtRaw, true);
+
+      const r = [manifest, dock, orderNo, partNo, uniqPart, snp, qty, kbn, partName, '', dlvStr, plane, cycle];
+      const u = buildOrderUniq(r);
+      r.push(u);
+
+      const k = u || (manifest + '|' + partNo + '|' + dlvStr);
+      if (seen.has(k)) return;
+      seen.add(k);
+      out.push(r);
+    }
   });
   return out;
 }
